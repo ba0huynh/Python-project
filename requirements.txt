@@ -4,7 +4,7 @@ channels==4.3.2
 daphne==4.2.3
 dj-database-url==3.1.2
 django-cors-headers==4.9.0
-django-unfold==0.111.0
+django-unfold==0.110.1
 Django==6.1.2
 djangorestframework==3.18.3
 djangorestframework_simplejwt==5.5.1
