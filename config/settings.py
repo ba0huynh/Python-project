@@ -42,6 +42,7 @@ CSRF_TRUSTED_ORIGINS = [o for o in env_list('CSRF_TRUSTED_ORIGINS') if o != '*']
 
 INSTALLED_APPS = [
     'daphne',  # must be first: runserver then serves HTTP + WebSocket (ASGI)
+    'unfold',  # must be before django.contrib.admin
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -248,4 +249,123 @@ LOGGING = {
     'handlers': {'console': {'class': 'logging.StreamHandler', 'formatter': 'plain'}},
     'root': {'handlers': ['console'], 'level': os.getenv('LOG_LEVEL', 'INFO')},
     'loggers': {'django.db.backends': {'level': 'WARNING'}},
+}
+
+
+# Modern GoXe Admin UI (django-unfold)
+WEB_APP_URL = os.getenv('WEB_APP_URL', 'https://pyweb.jobfling.com')
+
+UNFOLD = {
+    'SITE_TITLE': 'GoXe Admin',
+    'SITE_HEADER': 'GoXe Admin',
+    'SITE_SUBHEADER': 'Quản trị vận hành GoXe',
+    'SITE_SYMBOL': 'local_taxi',
+    'SITE_URL': WEB_APP_URL,
+    'SHOW_HISTORY': True,
+    'SHOW_VIEW_ON_SITE': False,
+    'SHOW_BACK_BUTTON': True,
+    'COLORS': {
+        'primary': {
+            '50': 'oklch(97.9% 0.021 166.113)',
+            '100': 'oklch(95.0% 0.052 163.051)',
+            '200': 'oklch(90.5% 0.093 164.150)',
+            '300': 'oklch(84.5% 0.143 164.978)',
+            '400': 'oklch(76.5% 0.177 163.223)',
+            '500': 'oklch(69.6% 0.170 162.480)',
+            '600': 'oklch(59.6% 0.145 163.225)',
+            '700': 'oklch(50.8% 0.118 165.612)',
+            '800': 'oklch(43.2% 0.095 166.913)',
+            '900': 'oklch(37.8% 0.077 168.940)',
+            '950': 'oklch(26.2% 0.051 172.552)',
+        },
+    },
+    'SIDEBAR': {
+        'show_search': True,
+        'show_all_applications': False,
+        'navigation': [
+            {
+                'title': 'Tổng quan & Vận hành',
+                'separator': False,
+                'collapsible': False,
+                'items': [
+                    {
+                        'title': 'Bảng điều khiển',
+                        'icon': 'dashboard',
+                        'link': '/admin/',
+                    },
+                    {
+                        'title': 'Thống kê & Doanh thu',
+                        'icon': 'analytics',
+                        'link': '/admin/core/ridesummary/',
+                    },
+                    {
+                        'title': 'Quản lý Chuyến đi',
+                        'icon': 'route',
+                        'link': '/admin/core/ride/',
+                        'badge': 'core.admin.active_rides_badge',
+                    },
+                    {
+                        'title': 'Bảng giá dịch vụ',
+                        'icon': 'payments',
+                        'link': '/admin/core/farerule/',
+                    },
+                    {
+                        'title': 'Cache Tuyến đường',
+                        'icon': 'map',
+                        'link': '/admin/core/route/',
+                    },
+                ],
+            },
+            {
+                'title': 'Người dùng & Đối tác',
+                'separator': True,
+                'collapsible': False,
+                'items': [
+                    {
+                        'title': 'Hồ sơ Tài xế',
+                        'icon': 'two_wheeler',
+                        'link': '/admin/core/driverprofile/',
+                        'badge': 'core.admin.pending_drivers_badge',
+                    },
+                    {
+                        'title': 'Khách hàng',
+                        'icon': 'group',
+                        'link': '/admin/accounts/customer/',
+                    },
+                    {
+                        'title': 'Nhật ký mã OTP',
+                        'icon': 'sms',
+                        'link': '/admin/accounts/phoneotp/',
+                    },
+                ],
+            },
+            {
+                'title': 'Hệ thống & Phân quyền',
+                'separator': True,
+                'collapsible': True,
+                'items': [
+                    {
+                        'title': 'Tài khoản hệ thống',
+                        'icon': 'manage_accounts',
+                        'link': '/admin/auth/user/',
+                    },
+                    {
+                        'title': 'Nhóm quyền',
+                        'icon': 'admin_panel_settings',
+                        'link': '/admin/auth/group/',
+                    },
+                    {
+                        'title': 'Token đang hoạt động',
+                        'icon': 'key',
+                        'link': '/admin/token_blacklist/outstandingtoken/',
+                    },
+                    {
+                        'title': 'Token đã thu hồi',
+                        'icon': 'block',
+                        'link': '/admin/token_blacklist/blacklistedtoken/',
+                    },
+                ],
+            },
+        ],
+    },
 }
