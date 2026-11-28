@@ -253,6 +253,44 @@ class DriverAuthTests(APITestCase):
         }, format='json')
         self.assertEqual(response.status_code, 400)
 
+    def test_driver_register_without_vehicle_info_and_update_profile(self):
+        _, code1 = request_otp(self.client, '0901111111', role='driver')
+        cache.clear()
+        res1 = self.client.post('/api/auth/driver/register/', {
+            'phone': '0901111111', 'full_name': 'Driver One', 'password': 'RideSecure!2026',
+            'password_confirm': 'RideSecure!2026', 'otp': code1,
+        }, format='json')
+        self.assertEqual(res1.status_code, 201, res1.data)
+        self.assertIsNone(res1.data['driver']['license_number'])
+        self.assertEqual(res1.data['driver']['vehicle_plate'], '')
+        self.assertEqual(res1.data['driver']['vehicle_type'], 'bike')
+
+        # Second driver without license_number should not hit unique constraint.
+        _, code2 = request_otp(self.client, '0902222222', role='driver')
+        cache.clear()
+        res2 = self.client.post('/api/auth/driver/register/', {
+            'phone': '0902222222', 'full_name': 'Driver Two', 'password': 'RideSecure!2026',
+            'password_confirm': 'RideSecure!2026', 'otp': code2,
+        }, format='json')
+        self.assertEqual(res2.status_code, 201, res2.data)
+
+        # Complete driver 1 profile via PATCH /api/auth/driver/me/.
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + res1.data['access'])
+        upd = self.client.patch('/api/auth/driver/me/', {
+            'license_number': 'b1-999',
+            'vehicle_plate': '59x2-999.99',
+            'vehicle_name': 'Honda Wave · Đen',
+        }, format='json')
+        self.assertEqual(upd.status_code, 200, upd.data)
+        self.assertEqual(upd.data['license_number'], 'B1-999')
+        self.assertEqual(upd.data['vehicle_plate'], '59X2-999.99')
+        self.assertEqual(upd.data['vehicle_name'], 'Honda Wave · Đen')
+
+        # Duplicate license_number is rejected for driver 2.
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + res2.data['access'])
+        dup = self.client.patch('/api/auth/driver/me/', {'license_number': 'b1-999'}, format='json')
+        self.assertEqual(dup.status_code, 400)
+
 
 class AdminRegistrationAndApprovalTests(APITestCase):
     def setUp(self):

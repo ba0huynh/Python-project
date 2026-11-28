@@ -11,7 +11,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.conf import settings
 
-from core.models import DriverProfile, VehicleType
+from core.models import DriverProfile, FareRule, VehicleType
 
 from . import otp as otp_service
 from .models import Customer
@@ -141,27 +141,45 @@ def driver_username(phone):
     return f'driver:{phone}'
 
 
+def _normalize_license_number(value, exclude_driver_id=None):
+    if value is None or not value.strip():
+        return None
+    normalized = value.strip().upper()
+    qs = DriverProfile.objects.filter(license_number=normalized)
+    if exclude_driver_id is not None:
+        qs = qs.exclude(pk=exclude_driver_id)
+    if qs.exists():
+        raise serializers.ValidationError('Số bằng lái đã được đăng ký.')
+    return normalized
+
+
+def _validate_active_vehicle_type(value):
+    if not FareRule.objects.filter(vehicle_type=value, is_active=True).exists():
+        raise serializers.ValidationError('Loại xe này hiện chưa phục vụ.')
+    return value
+
+
 class DriverRegisterSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=20)
     full_name = serializers.CharField(max_length=150)
     password = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
     password_confirm = serializers.CharField(write_only=True, trim_whitespace=False, max_length=128)
-    license_number = serializers.CharField(max_length=50)
-    vehicle_plate = serializers.CharField(max_length=20)
-    vehicle_type = serializers.ChoiceField(choices=VehicleType.choices, default=VehicleType.BIKE)
+    license_number = serializers.CharField(max_length=50, required=False, allow_blank=True, allow_null=True, default=None)
+    vehicle_plate = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
+    vehicle_type = serializers.ChoiceField(choices=VehicleType.choices, required=False, default=VehicleType.BIKE)
     vehicle_name = serializers.CharField(max_length=100, required=False, allow_blank=True, default='')
     otp = serializers.CharField(max_length=10, write_only=True)
 
     validate_phone = staticmethod(normalize_phone)
 
     def validate_license_number(self, value):
-        value = value.strip().upper()
-        if DriverProfile.objects.filter(license_number=value).exists():
-            raise serializers.ValidationError('Số bằng lái đã được đăng ký.')
-        return value
+        return _normalize_license_number(value)
 
     def validate_vehicle_plate(self, value):
-        return value.strip().upper()
+        return value.strip().upper() if value else ''
+
+    def validate_vehicle_type(self, value):
+        return _validate_active_vehicle_type(value)
 
     def validate(self, data):
         if data['password'] != data['password_confirm']:
@@ -195,6 +213,48 @@ class DriverRegisterSerializer(serializers.Serializer):
                 )
         except IntegrityError:
             raise serializers.ValidationError('Số điện thoại hoặc số bằng lái đã được đăng ký.')
+
+
+class DriverProfileUpdateSerializer(serializers.ModelSerializer):
+    """Allows an authenticated driver to complete or update their profile & vehicle info."""
+
+    license_number = serializers.CharField(max_length=50, required=False, allow_blank=True, allow_null=True)
+    vehicle_plate = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    vehicle_type = serializers.ChoiceField(choices=VehicleType.choices, required=False)
+    vehicle_name = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    full_name = serializers.CharField(max_length=150, required=False)
+
+    class Meta:
+        model = DriverProfile
+        fields = ['full_name', 'license_number', 'vehicle_plate', 'vehicle_type', 'vehicle_name']
+
+    def validate_full_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError('Họ và tên không được để trống.')
+        return value
+
+    def validate_license_number(self, value):
+        return _normalize_license_number(value, exclude_driver_id=self.instance.pk if self.instance else None)
+
+    def validate_vehicle_plate(self, value):
+        return value.strip().upper()
+
+    def validate_vehicle_type(self, value):
+        return _validate_active_vehicle_type(value)
+
+    def update(self, instance, validated_data):
+        try:
+            with transaction.atomic():
+                for attr, val in validated_data.items():
+                    setattr(instance, attr, val)
+                instance.save()
+                if 'full_name' in validated_data and instance.user.first_name != instance.full_name:
+                    instance.user.first_name = instance.full_name
+                    instance.user.save(update_fields=['first_name'])
+                return instance
+        except IntegrityError:
+            raise serializers.ValidationError({'license_number': 'Số bằng lái đã được đăng ký.'})
 
 
 class DriverLoginSerializer(serializers.Serializer):

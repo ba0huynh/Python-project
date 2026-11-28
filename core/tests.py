@@ -81,12 +81,17 @@ class PricingTests(TestCase):
 
     def test_initial_rules_exist(self):
         self.assertEqual(set(FareRule.objects.values_list('vehicle_type', flat=True)), {'bike', 'car4', 'car7'})
+        self.assertEqual(
+            set(FareRule.objects.filter(is_active=True).values_list('vehicle_type', flat=True)),
+            {'bike'},
+        )
 
 
 @override_settings(GEOAPIFY_API_KEY='test-key')
 class EstimateTests(APITestCase):
     def setUp(self):
         cache.clear()
+        FareRule.objects.update(is_active=True)
         self.api = client_for(make_customer())
 
     def estimate(self, pickup=PICKUP, dropoff=DROPOFF):

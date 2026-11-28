@@ -278,6 +278,8 @@ def run_dispatch_cycle():
 def set_driver_status(driver, online: bool, lat=None, lng=None):
     if online and not driver.is_approved:
         raise PermissionDenied('Tài khoản tài xế đang chờ duyệt.')
+    if online and (not driver.license_number or not driver.vehicle_plate):
+        raise ValidationError('Vui lòng cập nhật số GPLX và biển số xe trong hồ sơ trước khi nhận chuyến.')
     if online and (lat is None or lng is None):
         raise ValidationError('Cần vị trí GPS để bật nhận chuyến.')
     with transaction.atomic():

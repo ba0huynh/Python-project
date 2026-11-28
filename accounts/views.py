@@ -13,9 +13,9 @@ from django.conf import settings
 from . import otp as otp_service
 from .models import Customer
 from .serializers import (
-    CustomerRefreshSerializer, CustomerSerializer, DriverLoginSerializer, DriverRegisterSerializer,
-    LoginSerializer, LogoutSerializer, OTPRequestSerializer, RegisterSerializer, ResetPasswordSerializer,
-    is_registered,
+    CustomerRefreshSerializer, CustomerSerializer, DriverLoginSerializer, DriverProfileUpdateSerializer,
+    DriverRegisterSerializer, LoginSerializer, LogoutSerializer, OTPRequestSerializer, RegisterSerializer,
+    ResetPasswordSerializer, is_registered,
 )
 from .sms import SMSError
 
@@ -119,14 +119,24 @@ class DriverLoginView(PublicAuthView):
         return Response(driver_auth_response(serializer.validated_data['driver']))
 
 
-class DriverMeView(generics.RetrieveAPIView):
-    serializer_class = DriverProfileSerializer
+class DriverMeView(generics.RetrieveUpdateAPIView):
+    def get_serializer_class(self):
+        if self.request.method in ('PUT', 'PATCH'):
+            return DriverProfileUpdateSerializer
+        return DriverProfileSerializer
 
     def get_object(self):
         driver = getattr(self.request.user, 'driver_profile', None)
         if driver is None:
             raise PermissionDenied('Tài khoản không phải tài xế.')
         return driver
+
+    def update(self, request, *args, **kwargs):
+        driver = self.get_object()
+        serializer = DriverProfileUpdateSerializer(driver, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        updated = serializer.save()
+        return Response(DriverProfileSerializer(updated).data)
 
 
 class LogoutView(APIView):

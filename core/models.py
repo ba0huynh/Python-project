@@ -41,8 +41,12 @@ class DriverProfile(BaseModel):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='driver_profile')
     phone = models.CharField(max_length=12, unique=True, help_text="Phone number (+84...)")
     full_name = models.CharField(max_length=150, default='')
-    license_number = models.CharField(max_length=50, unique=True, help_text="Driving license number")
-    vehicle_plate = models.CharField(max_length=20, help_text="Vehicle license plate")
+    license_number = models.CharField(
+        max_length=50, unique=True, null=True, blank=True, default=None, help_text="Driving license number"
+    )
+    vehicle_plate = models.CharField(
+        max_length=20, blank=True, default='', help_text="Vehicle license plate"
+    )
     vehicle_type = models.CharField(
         max_length=10, choices=VehicleType.choices, default=VehicleType.BIKE, db_index=True
     )
