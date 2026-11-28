@@ -695,9 +695,47 @@ class CustomAdminFilterTests(TransactionTestCase):
 
         content = response.content.decode('utf-8-sig')
         self.assertIn('Ride ID,Created At', content)
+        self.assertIn('Commission (VND),Driver Earning (VND)', content)
         self.assertIn('Ben Thanh', content)
         self.assertIn('Rat hai long', content)
         self.assertIn(',35000,', content)
+
+    def test_cancelled_ride_hides_commission_and_unapprove_sets_offline(self):
+        from unittest.mock import MagicMock
+        from django.contrib import admin
+        from django.test import RequestFactory
+        from core.admin import DriverProfileAdmin, RideAdmin
+
+        admin_site = admin.AdminSite()
+        ride_admin = RideAdmin(Ride, admin_site)
+        driver_admin = DriverProfileAdmin(DriverProfile, admin_site)
+        driver_admin.message_user = MagicMock()
+        rf = RequestFactory()
+
+        customer = make_customer(phone='+84909444555')
+        driver = make_driver(phone='+84909666777', status='ONLINE')
+
+        # Unapproving an ONLINE driver must also switch status to OFFLINE
+        driver_admin.unapprove_drivers(rf.post('/admin/core/driverprofile/'), DriverProfile.objects.filter(pk=driver.pk))
+        driver.refresh_from_db()
+        self.assertFalse(driver.is_approved)
+        self.assertEqual(driver.status, 'OFFLINE')
+
+        # Cancelled ride displays "—" in Admin and exports 0 commission/earning in CSV
+        cancelled_ride = Ride.objects.create(
+            customer=customer, driver=driver, fare=50000, commission=10000, driver_earning=40000,
+            distance_m=5000, status='CANCELLED',
+            pickup_address='A', pickup_lat=10.77, pickup_lng=106.69,
+            dropoff_address='B', dropoff_lat=10.79, dropoff_lng=106.72,
+        )
+        self.assertEqual(ride_admin.commission_display(cancelled_ride), "—")
+        self.assertEqual(ride_admin.driver_earning_display(cancelled_ride), "—")
+
+        req = rf.post('/admin/core/ride/')
+        req.user = customer
+        csv_resp = ride_admin.export_selected_rides_to_csv(req, Ride.objects.filter(pk=cancelled_ride.pk))
+        csv_text = csv_resp.content.decode('utf-8-sig')
+        self.assertIn(',50000,0,0,', csv_text)
 
 
 class SeedCommandTests(TransactionTestCase):
