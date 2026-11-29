@@ -127,7 +127,7 @@ class BaseModel(models.Model):
 - `core.FareRule` — price list per vehicle type (base fare, per km, minimum, commission %), edited in /admin.
 - `core.DriverProfile` — driver profile, vehicle (`bike`/`car4`/`car7`), approval, status, live location + heading, rating.
 - `core.Ride` — booking: pickup/dropoff, fare + commission + driver earning (fixed at booking), status + step timestamps.
-- `core.RideOffer` — a ride offered to one driver (15 s to accept); drives the dispatcher.
+- `core.RideOffer` — a ride offered to one driver. The dispatcher gives drivers 30 s to accept by default. Set `DRIVER_OFFER_SECONDS` in the backend environment to override it.
 - `core.Route` — Geoapify road route cache (GeoJSON `LineString`), linked from `Ride.route` and
   `Ride.approach_route`.
 

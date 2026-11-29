@@ -227,7 +227,7 @@ DRIVER_SEARCH_RADIUS_KM = float(os.getenv('DRIVER_SEARCH_RADIUS_KM', '5'))
 # Drivers whose last GPS fix is older than this are not matched (app closed / no signal).
 DRIVER_LOCATION_MAX_AGE_SECONDS = int(os.getenv('DRIVER_LOCATION_MAX_AGE_SECONDS', '120'))
 # How long a driver has to accept an offer, and how many drivers get it at once.
-DRIVER_OFFER_SECONDS = int(os.getenv('DRIVER_OFFER_SECONDS', '15'))
+DRIVER_OFFER_SECONDS = int(os.getenv('DRIVER_OFFER_SECONDS', '30'))
 DISPATCH_BATCH_SIZE = int(os.getenv('DISPATCH_BATCH_SIZE', '3'))
 # A booking nobody accepts within this time is cancelled ("no driver found").
 RIDE_SEARCH_SECONDS = int(os.getenv('RIDE_SEARCH_SECONDS', '180'))

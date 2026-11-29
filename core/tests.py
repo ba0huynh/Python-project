@@ -5,6 +5,7 @@ from unittest import mock
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from channels.testing import WebsocketCommunicator
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase, TransactionTestCase, override_settings
@@ -358,7 +359,9 @@ class RideFlowTests(APITestCase):
         self.assertEqual(msg['data']['ride_id'], ride['id'])
         self.assertEqual(msg['data']['ride']['customer']['phone'], '')
         self.assertIn('expires_at', msg['data'])
-        self.assertTrue(13 <= msg['data']['expires_in'] <= 15)
+        expires_in = msg['data']['expires_in']
+        self.assertGreaterEqual(expires_in, settings.DRIVER_OFFER_SECONDS - 2)
+        self.assertLessEqual(expires_in, settings.DRIVER_OFFER_SECONDS)
 
 
 class GeoTests(APITestCase):

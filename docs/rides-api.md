@@ -31,7 +31,7 @@ tài xế thu `fare` từ khách; nền tảng thu `commission` từ tài xế. 
 1. Đặt xe → chuyến `PENDING`, gửi **lời mời** (`RideOffer`) tới `DISPATCH_BATCH_SIZE` (3) tài xế
    gần nhất thỏa: `ONLINE`, đã duyệt, đúng loại xe, trong `DRIVER_SEARCH_RADIUS_KM` (5 km),
    GPS mới trong `DRIVER_LOCATION_MAX_AGE_SECONDS` (120 s), không đang giữ lời mời khác.
-2. Mỗi lời mời sống `DRIVER_OFFER_SECONDS` (15 s). Ai nhận trước thì được; người còn lại nhận
+2. Mỗi lời mời có hiệu lực trong `DRIVER_OFFER_SECONDS` (mặc định 30 giây). Ai nhận trước thì được; người còn lại nhận
    `ride.offer_cancelled` (`taken`).
 3. Khi mọi lời mời đã bị từ chối / hết hạn, đợt tiếp theo được gửi (kể cả tài xế mới bật app).
    Tài xế đã từ chối, để hết hạn hoặc đã hủy không được mời lại chuyến đó.
